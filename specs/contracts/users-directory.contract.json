@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "schemaVersion": 1,
+  "name": "users.directory",
+  "version": "1.0.0",
+  "provider": "users",
+  "description": "Публичный application-контракт bounded context Users",
+  "methods": [
+    { "name": "listUsers", "type": "query" },
+    { "name": "getUserById", "type": "query" },
+    { "name": "createUser", "type": "command" },
+    { "name": "updateUser", "type": "command" },
+    { "name": "deleteUser", "type": "command" }
+  ]
+}

@@ -1,0 +1,100 @@
+{
+  "info": {
+    "name": "Vocabulary Platform API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "accessToken", "value": "" },
+    { "key": "workspaceId", "value": "" },
+    { "key": "sessionId", "value": "" },
+    { "key": "roundId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Register",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/v1/auth/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"fullName\":\"Demo User\",\"email\":\"demo@example.com\",\"password\":\"StrongPass123!\"}"
+        }
+      }
+    },
+    {
+      "name": "Login",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/api/v1/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\":\"demo@example.com\",\"password\":\"StrongPass123!\"}"
+        }
+      }
+    },
+    {
+      "name": "Create Workspace",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": "{{baseUrl}}/api/v1/workspaces",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"learningLanguageCode\":\"en\",\"baseLanguageCode\":\"ru\",\"name\":\"English -> Russian\"}"
+        }
+      }
+    },
+    {
+      "name": "Add Word",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": "{{baseUrl}}/api/v1/workspaces/{{workspaceId}}/words",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"term\":\"reliable\",\"targetDefinition\":\"able to be trusted\",\"baseMeaning\":\"надёжный\"}"
+        }
+      }
+    },
+    {
+      "name": "Create Training Session",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "url": "{{baseUrl}}/api/v1/workspaces/{{workspaceId}}/training-sessions",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"count\":10,\"source\":\"MIXED\",\"topicIds\":[]}"
+        }
+      }
+    },
+    {
+      "name": "Start Quiz",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+        "url": "{{baseUrl}}/api/v1/workspaces/{{workspaceId}}/training-sessions/{{sessionId}}/games/QUIZ/start"
+      }
+    },
+    {
+      "name": "Statistics Overview",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+        "url": "{{baseUrl}}/api/v1/workspaces/{{workspaceId}}/statistics/overview"
+      }
+    }
+  ]
+}

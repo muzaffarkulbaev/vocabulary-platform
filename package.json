@@ -1,0 +1,90 @@
+{
+  "name": "vocabulary-platform",
+  "version": "1.0.0",
+  "description": "Backend многоязычной платформы изучения слов",
+  "private": true,
+  "type": "module",
+  "main": "dist/index.js",
+  "workspaces": [
+    "apps/frontend"
+  ],
+  "scripts": {
+    "postinstall": "prisma generate",
+    "dev": "concurrently -n api,web -c cyan,green \"npm run dev:api\" \"npm run dev:web\"",
+    "dev:api": "tsx watch src/index.ts",
+    "dev:web": "npm --workspace apps/frontend run dev",
+    "build": "npm run build:api && npm run build:web",
+    "build:api": "tsc -p tsconfig.json",
+    "build:web": "npm --workspace apps/frontend run build",
+    "start": "node dist/src/index.js",
+    "start:railway": "npm run db:migrate && npm start",
+    "lint": "npm run lint:api && npm run lint:web",
+    "lint:api": "eslint \"{src,prisma,scripts,test}/**/*.ts\" *.ts *.js",
+    "lint:web": "npm --workspace apps/frontend run lint",
+    "format:check": "prettier --check .",
+    "format": "prettier --write .",
+    "typecheck": "npm run typecheck:api && npm run typecheck:web",
+    "typecheck:api": "tsc -p tsconfig.json --noEmit",
+    "typecheck:web": "npm --workspace apps/frontend run typecheck",
+    "test": "npm run test:api && npm run test:web",
+    "test:api": "vitest run --config vitest.config.ts",
+    "test:web": "npm --workspace apps/frontend run test",
+    "test:e2e": "npm --workspace apps/frontend run test:e2e",
+    "test:integration": "vitest run --config vitest.integration.config.ts",
+    "api:export": "tsx scripts/export-openapi.ts",
+    "api:generate": "npm run api:export && npm --workspace apps/frontend run api:generate",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate deploy",
+    "db:seed": "tsx prisma/seed.ts",
+    "seed:admin": "tsx prisma/seed-admin.ts",
+    "seed:demo-dashboard": "tsx scripts/seed-demo-dashboard.ts",
+    "catalog:import": "tsx scripts/catalog-import.ts"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "dependencies": {
+    "@prisma/adapter-pg": "^7.9.1",
+    "@prisma/client": "^7.9.1",
+    "argon2": "^0.45.1",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.6",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "express-rate-limit": "^8.6.1",
+    "helmet": "^8.3.0",
+    "jose": "^6.2.8",
+    "nodemailer": "^10.0.15",
+    "pg": "^8.22.0",
+    "pino": "^10.3.1",
+    "pino-http": "^11.0.0",
+    "swagger-ui-express": "^5.0.1",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/cookie-parser": "^1.4.10",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.1.2",
+    "@types/nodemailer": "^8.0.1",
+    "@types/pg": "^8.20.3",
+    "@types/supertest": "^7.2.1",
+    "@types/swagger-ui-express": "^4.1.8",
+    "concurrently": "^10.0.4",
+    "eslint": "^10.8.0",
+    "prettier": "^3.9.6",
+    "prisma": "^7.9.1",
+    "railway": "^3.13.0",
+    "supertest": "^7.2.2",
+    "tsx": "^4.23.5",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.66.0",
+    "vitest": "^4.1.10"
+  },
+  "msw": {
+    "workerDirectory": [
+      "apps/frontend/public"
+    ]
+  }
+}

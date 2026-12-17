@@ -1,0 +1,3 @@
+learningLanguageCode,baseLanguageCode,topicCode,term,targetDefinition,baseMeaning,exampleTarget,exampleBase,partOfSpeech,pronunciation,notes,metadata
+en,ru,travel,boarding pass,a document that allows boarding,посадочный талон,Show your boarding pass.,Покажите посадочный талон.,noun,,,"{""source"":""demo""}"
+en,ru,food,spoon,a small tool for eating,ложка,The spoon is on the table.,Ложка на столе.,noun,,,"{""source"":""demo""}"

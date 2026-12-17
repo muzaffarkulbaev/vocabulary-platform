@@ -1,0 +1,415 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserStatus {
+  ACTIVE
+  BLOCKED
+  DELETED
+}
+
+enum PendingRegistrationPurpose {
+  REGISTER
+}
+
+enum PendingRegistrationStatus {
+  PENDING
+  CONSUMED
+  SUPERSEDED
+  LOCKED
+}
+
+enum TextDirection {
+  LTR
+  RTL
+}
+
+enum VocabularyScope {
+  GLOBAL
+  USER
+}
+
+enum LearningState {
+  NEW
+  LEARNING
+  REVIEW
+  MASTERED
+  DIFFICULT
+}
+
+enum ReviewRating {
+  AGAIN
+  HARD
+  GOOD
+  EASY
+}
+
+enum TrainingSource {
+  USER
+  GLOBAL
+  MIXED
+}
+
+enum TrainingSessionStatus {
+  ACTIVE
+  COMPLETED
+  EXPIRED
+}
+
+enum GameType {
+  FLASHCARDS
+  MEMORY
+  QUIZ
+  MATCHING
+}
+
+enum GameRoundStatus {
+  ACTIVE
+  COMPLETED
+  EXPIRED
+}
+
+model User {
+  id              String             @id @default(uuid()) @db.Uuid
+  fullName        String
+  email           String
+  normalizedEmail String             @unique
+  passwordHash    String
+  status          UserStatus         @default(ACTIVE)
+  timezone        String             @default("UTC")
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  refreshSessions RefreshSession[]
+  roles           UserRole[]
+  workspaces      Workspace[]
+  vocabulary      VocabularyEntry[]  @relation("OwnedVocabulary")
+  progress        UserWordProgress[]
+  reviewAttempts  ReviewAttempt[]
+  sessions        TrainingSession[]
+  gameRounds      GameRound[]
+  auditActions    AuditLog[]         @relation("AuditActor")
+
+  @@map("users")
+}
+
+model RefreshSession {
+  id           String           @id @default(uuid()) @db.Uuid
+  userId       String           @db.Uuid
+  tokenHash    String           @unique
+  familyId     String           @db.Uuid
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  replacedById String?          @db.Uuid
+  userAgent    String?
+  ipHash       String?
+  createdAt    DateTime         @default(now())
+  user         User             @relation(fields: [userId], references: [id], onDelete: Restrict)
+  replacement  RefreshSession?  @relation("RefreshReplacement", fields: [replacedById], references: [id])
+  replaced     RefreshSession[] @relation("RefreshReplacement")
+
+  @@index([userId, revokedAt, expiresAt])
+  @@index([familyId])
+  @@map("refresh_sessions")
+}
+
+model PendingRegistration {
+  id              String                    @id @default(uuid()) @db.Uuid
+  normalizedEmail String
+  email           String
+  fullName        String
+  passwordHash    String
+  otpHash         String
+  purpose         PendingRegistrationPurpose @default(REGISTER)
+  status          PendingRegistrationStatus  @default(PENDING)
+  expiresAt       DateTime
+  attemptCount    Int                       @default(0)
+  maxAttempts     Int
+  lastSentAt      DateTime
+  consumedAt      DateTime?
+  timezone        String                    @default("UTC")
+  createdAt       DateTime                  @default(now())
+  updatedAt       DateTime                  @updatedAt
+
+  @@index([normalizedEmail, purpose, status, expiresAt])
+  @@index([expiresAt, status])
+  @@map("pending_registrations")
+}
+
+model Role {
+  id          String           @id @default(uuid()) @db.Uuid
+  code        String           @unique
+  description String?
+  users       UserRole[]
+  permissions RolePermission[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id          String           @id @default(uuid()) @db.Uuid
+  code        String           @unique
+  description String?
+  roles       RolePermission[]
+
+  @@map("permissions")
+}
+
+model UserRole {
+  userId String @db.Uuid
+  roleId String @db.Uuid
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role   Role   @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+  @@map("user_roles")
+}
+
+model RolePermission {
+  roleId       String     @db.Uuid
+  permissionId String     @db.Uuid
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model AuditLog {
+  id          String   @id @default(uuid()) @db.Uuid
+  actorUserId String?  @db.Uuid
+  action      String
+  targetType  String
+  targetId    String?
+  requestId   String
+  ipHash      String?
+  metadata    Json?
+  createdAt   DateTime @default(now())
+  actor       User?    @relation("AuditActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([actorUserId, createdAt])
+  @@index([targetType, targetId])
+  @@map("audit_logs")
+}
+
+model Language {
+  code          String        @id
+  englishName   String
+  nativeName    String
+  script        String?
+  textDirection TextDirection @default(LTR)
+  active        Boolean       @default(true)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  learningIn    Workspace[]   @relation("LearningLanguage")
+  baseIn        Workspace[]   @relation("BaseLanguage")
+
+  @@map("languages")
+}
+
+model Workspace {
+  id                   String             @id @default(uuid()) @db.Uuid
+  userId               String             @db.Uuid
+  learningLanguageCode String
+  baseLanguageCode     String
+  name                 String?
+  isDefault            Boolean            @default(false)
+  deletedAt            DateTime?
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+  user                 User               @relation(fields: [userId], references: [id], onDelete: Restrict)
+  learningLanguage     Language           @relation("LearningLanguage", fields: [learningLanguageCode], references: [code], onDelete: Restrict)
+  baseLanguage         Language           @relation("BaseLanguage", fields: [baseLanguageCode], references: [code], onDelete: Restrict)
+  vocabulary           VocabularyEntry[]
+  progress             UserWordProgress[]
+  reviewAttempts       ReviewAttempt[]
+  sessions             TrainingSession[]
+  gameRounds           GameRound[]
+
+  @@unique([userId, learningLanguageCode, baseLanguageCode])
+  @@index([userId, deletedAt])
+  @@map("workspaces")
+}
+
+model Topic {
+  id          String            @id @default(uuid()) @db.Uuid
+  code        String            @unique
+  title       String
+  description String?
+  active      Boolean           @default(true)
+  sortOrder   Int               @default(0)
+  vocabulary  VocabularyEntry[]
+
+  @@map("topics")
+}
+
+model VocabularyEntry {
+  id                   String                @id @default(uuid()) @db.Uuid
+  scope                VocabularyScope
+  ownerUserId          String?               @db.Uuid
+  workspaceId          String?               @db.Uuid
+  learningLanguageCode String
+  baseLanguageCode     String
+  term                 String
+  normalizedTerm       String
+  targetDefinition     String?
+  baseMeaning          String
+  exampleTarget        String?
+  exampleBase          String?
+  partOfSpeech         String?
+  pronunciation        String?
+  notes                String?
+  metadata             Json?
+  topicId              String?               @db.Uuid
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
+  deletedAt            DateTime?
+  owner                User?                 @relation("OwnedVocabulary", fields: [ownerUserId], references: [id], onDelete: Restrict)
+  workspace            Workspace?            @relation(fields: [workspaceId], references: [id], onDelete: Restrict)
+  topic                Topic?                @relation(fields: [topicId], references: [id], onDelete: SetNull)
+  progress             UserWordProgress[]
+  reviewAttempts       ReviewAttempt[]
+  sessionItems         TrainingSessionItem[]
+  gameAttempts         GameAttempt[]
+
+  @@index([workspaceId, normalizedTerm])
+  @@index([ownerUserId, workspaceId, deletedAt])
+  @@index([scope, learningLanguageCode, baseLanguageCode, topicId, deletedAt])
+  @@index([learningLanguageCode, baseLanguageCode, normalizedTerm])
+  @@map("vocabulary_entries")
+}
+
+model UserWordProgress {
+  id                String          @id @default(uuid()) @db.Uuid
+  userId            String          @db.Uuid
+  workspaceId       String          @db.Uuid
+  vocabularyEntryId String          @db.Uuid
+  state             LearningState   @default(NEW)
+  dueAt             DateTime        @default(now())
+  lastReviewedAt    DateTime?
+  difficulty        Float           @default(0)
+  stability         Float           @default(0)
+  scheduledDays     Int             @default(0)
+  reps              Int             @default(0)
+  lapses            Int             @default(0)
+  masteryScore      Float           @default(0)
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  user              User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace         Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  vocabularyEntry   VocabularyEntry @relation(fields: [vocabularyEntryId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, workspaceId, vocabularyEntryId])
+  @@index([workspaceId, dueAt])
+  @@index([userId, workspaceId, state])
+  @@map("user_word_progress")
+}
+
+model ReviewAttempt {
+  id                String          @id @default(uuid()) @db.Uuid
+  userId            String          @db.Uuid
+  workspaceId       String          @db.Uuid
+  vocabularyEntryId String          @db.Uuid
+  gameRoundId       String?         @db.Uuid
+  rating            ReviewRating
+  isCorrect         Boolean?
+  previousState     Json?
+  nextState         Json?
+  createdAt         DateTime        @default(now())
+  user              User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace         Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  vocabularyEntry   VocabularyEntry @relation(fields: [vocabularyEntryId], references: [id], onDelete: Restrict)
+
+  @@index([userId, workspaceId, createdAt])
+  @@index([workspaceId, vocabularyEntryId, createdAt])
+  @@map("review_attempts")
+}
+
+model TrainingSession {
+  id          String                @id @default(uuid()) @db.Uuid
+  userId      String                @db.Uuid
+  workspaceId String                @db.Uuid
+  source      TrainingSource
+  count       Int
+  status      TrainingSessionStatus @default(ACTIVE)
+  expiresAt   DateTime
+  completedAt DateTime?
+  createdAt   DateTime              @default(now())
+  updatedAt   DateTime              @updatedAt
+  user        User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace   Workspace             @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  items       TrainingSessionItem[]
+  gameRounds  GameRound[]
+
+  @@index([userId, workspaceId, createdAt])
+  @@index([status, expiresAt])
+  @@map("training_sessions")
+}
+
+model TrainingSessionItem {
+  id                String          @id @default(uuid()) @db.Uuid
+  sessionId         String          @db.Uuid
+  vocabularyEntryId String          @db.Uuid
+  position          Int
+  term              String
+  targetDefinition  String?
+  baseMeaning       String
+  exampleTarget     String?
+  exampleBase       String?
+  metadata          Json?
+  createdAt         DateTime        @default(now())
+  session           TrainingSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  vocabularyEntry   VocabularyEntry @relation(fields: [vocabularyEntryId], references: [id], onDelete: Restrict)
+
+  @@unique([sessionId, vocabularyEntryId])
+  @@index([sessionId, position])
+  @@map("training_session_items")
+}
+
+model GameRound {
+  id          String          @id @default(uuid()) @db.Uuid
+  userId      String          @db.Uuid
+  workspaceId String          @db.Uuid
+  sessionId   String          @db.Uuid
+  gameType    GameType
+  status      GameRoundStatus @default(ACTIVE)
+  payload     Json
+  result      Json?
+  score       Int             @default(0)
+  startedAt   DateTime        @default(now())
+  completedAt DateTime?
+  expiresAt   DateTime
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace   Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  session     TrainingSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  attempts    GameAttempt[]
+
+  @@index([userId, workspaceId, createdAt])
+  @@index([status, expiresAt])
+  @@map("game_rounds")
+}
+
+model GameAttempt {
+  id                String           @id @default(uuid()) @db.Uuid
+  roundId           String           @db.Uuid
+  userId            String           @db.Uuid
+  workspaceId       String           @db.Uuid
+  vocabularyEntryId String?          @db.Uuid
+  answerKey         String?
+  answer            Json
+  result            Json
+  correct           Boolean?
+  createdAt         DateTime         @default(now())
+  round             GameRound        @relation(fields: [roundId], references: [id], onDelete: Cascade)
+  vocabularyEntry   VocabularyEntry? @relation(fields: [vocabularyEntryId], references: [id], onDelete: Restrict)
+
+  @@unique([roundId, answerKey])
+  @@index([userId, workspaceId, createdAt])
+  @@map("game_attempts")
+}

@@ -1,0 +1,14 @@
+node_modules/
+dist/
+coverage/
+src/generated/
+apps/frontend/src/api/generated/
+apps/frontend/public/mockServiceWorker.js
+src/core/
+src/contracts/
+src/contexts/
+src/http/
+features/
+specs/
+test/*.js
+package-lock.json

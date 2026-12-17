@@ -1,0 +1,13 @@
+[
+  {
+    "learningLanguageCode": "zh-Hans",
+    "baseLanguageCode": "ru",
+    "topicCode": "daily-life",
+    "term": "家",
+    "targetDefinition": "home",
+    "baseMeaning": "дом",
+    "exampleTarget": "我在家。",
+    "exampleBase": "Я дома.",
+    "metadata": { "pinyin": "jiā", "scriptVariant": "Hans" }
+  }
+]
